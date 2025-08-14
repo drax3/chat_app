@@ -1,0 +1,31 @@
+services:
+  web-chat:
+    build: ./backend
+    volumes:
+      - ./backend:/code
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - db-chat
+    environment:
+      - DJANGO_SETTINGS_MODULE=backend.settings
+      - POSTGRES_DB=chatdb
+      - POSTGRES_USER=chatuser
+      - POSTGRES_PASSWORD=chatpass
+      - POSTGRES_HOST=db-chat
+      - POSTGRES_PORT=5432
+
+  redis:
+    image: redis:7.2
+    ports:
+      - "6379:6379"
+
+  db-chat:
+    image: postgres:16
+    environment:
+      - POSTGRES_DB=chatdb
+      - POSTGRES_USER=chatuser
+      - POSTGRES_PASSWORD=chatpass
+    ports:
+      - "5432:5432"

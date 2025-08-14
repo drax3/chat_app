@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head><title>Chat App</title></head>
+<body>
+    <h2>Chat Room</h2>
+    <input id="room" placeholder="Room name">
+    <button onclick="joinRoom()">Join Room</button>
+
+    <div id="chat" style="display:none;">
+        <h3 id="room-title"></h3>
+        <div id="messages" style="border:1px solid black;height:300px;overflow:auto;"></div>
+        <input id="message" placeholder="Type a message...">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+<script>
+let socket;
+let username;
+
+function joinRoom() {
+    const roomName = document.getElementById("room").value;
+    username = prompt("Enter your username:");
+    document.getElementById("room-title").innerText = `Room: ${roomName}`;
+    document.getElementById("chat").style.display = "block";
+
+    fetch(`http://localhost:8000/messages/?room=${roomName}`)
+        .then(res => res.json())
+        .then(data => {
+            const messagesDiv = document.getElementById("messages");
+            messagesDiv.innerHTML = "";
+            data.forEach(msg => {
+                messagesDiv.innerHTML += `<p><b>${msg.username}:</b> ${msg.content}</p>`;
+            });
+        });
+
+
+    socket = new WebSocket(`ws://localhost:8000/ws/chat/${roomName}/`);
+    socket.onmessage = e => {
+        const data = JSON.parse(e.data);
+        document.getElementById("messages").innerHTML += `<p><b>${data.username}:</b> ${data.message}</p>`;
+    };
+}
+
+function sendMessage() {
+    const msg = document.getElementById("message").value;
+    socket.send(JSON.stringify({username, message: msg}));
+    document.getElementById("message").value = "";
+}
+</script>
+</body>
+</html>
