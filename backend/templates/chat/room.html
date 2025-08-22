@@ -1,0 +1,23 @@
+<!-- chat/templates/chat/room.html -->
+<h2>Room: {{ room_name }}</h2>
+<h4>User: {{ username }}</h4>
+<div id="messages" style="border:1px solid black; height:300px; overflow:auto;"></div>
+<input id="message" placeholder="Type message">
+<button onclick="sendMessage()">Send</button>
+
+<script>
+    const roomName = "{{ room_name }}";
+    const username = "{{ username }}";
+    const socket = new WebSocket(`ws://${window.location.host}/ws/chat/${roomName}/`);
+
+    socket.onmessage = e => {
+        const data = JSON.parse(e.data);
+        document.getElementById("messages").innerHTML += `<p><b>${data.username}:</b> ${data.message}</p>`;
+    };
+
+    function sendMessage() {
+        const msg = document.getElementById("message").value;
+        socket.send(JSON.stringify({ username, message: msg }));
+        document.getElementById("message").value = "";
+    }
+</script>

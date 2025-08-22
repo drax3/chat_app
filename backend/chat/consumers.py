@@ -3,6 +3,7 @@ from channels.generic.websocket import AsyncWebsocketConsumer
 
 from asgiref.sync import sync_to_async
 
+
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
@@ -38,4 +39,5 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @sync_to_async
     def save_message(self, room, username, message):
         from .models import Message
+        room, _ = Room.objects.get_or_create(anme=room_name, defaults={"created_by": username})
         Message.objects.create(room_name=room, username=username, content=message)

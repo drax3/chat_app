@@ -1,50 +1,120 @@
 <!DOCTYPE html>
 <html>
-<head><title>Chat App</title></head>
+<head>
+    <title>Chat App</title>
+</head>
 <body>
-    <h2>Chat Room</h2>
-    <input id="room" placeholder="Room name">
-    <button onclick="joinRoom()">Join Room</button>
+    <h2>Welcome to Chat App</h2>
 
+    <!-- Username setup -->
+    <div id="login">
+        <input id="username" placeholder="Enter username">
+        <button onclick="setUsername()">Continue</button>
+    </div>
+
+    <!-- Room selection -->
+    <div id="room-list" style="display:none;">
+        <h3>Your Rooms</h3>
+        <ul id="rooms"></ul>
+        <input id="new-room" placeholder="New room name">
+        <button onclick="createRoom()">Create Room</button>
+    </div>
+
+    <!-- Chat screen -->
     <div id="chat" style="display:none;">
         <h3 id="room-title"></h3>
         <div id="messages" style="border:1px solid black;height:300px;overflow:auto;"></div>
         <input id="message" placeholder="Type a message...">
         <button onclick="sendMessage()">Send</button>
+        <br><br>
+        <button onclick="leaveRoom()">Leave Room</button>
     </div>
 
 <script>
 let socket;
 let username;
+let currentRoom = "";
 
-function joinRoom() {
-    const roomName = document.getElementById("room").value;
-    username = prompt("Enter your username:");
+// Step 1: Save username and load their rooms
+function setUsername() {
+    username = document.getElementById("username").value.trim();
+    if (!username) {
+        alert("Please enter a username");
+        return;
+    }
+    document.getElementById("login").style.display = "none";
+    document.getElementById("room-list").style.display = "block";
+    loadRooms();
+}
+
+// Step 2: Load rooms for user
+async function loadRooms() {
+    const res = await fetch(`/api/rooms/by_user/?username=${username}`);
+    const rooms = await res.json();
+    const list = document.getElementById("rooms");
+    list.innerHTML = "";
+    rooms.forEach(room => {
+        const li = document.createElement("li");
+        li.innerHTML = `<a href="#" onclick="joinRoom('${room.name}')">${room.name}</a>`;
+        list.appendChild(li);
+    });
+}
+
+// Step 3: Create a new room
+async function createRoom() {
+    const roomName = document.getElementById("new-room").value.trim();
+    if (!roomName) {
+        alert("Enter a room name");
+        return;
+    }
+    await fetch("/api/rooms/", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name: roomName, created_by: username})
+    });
+    document.getElementById("new-room").value = "";
+    loadRooms();
+}
+
+// Step 4: Join a room
+async function joinRoom(roomName) {
+    currentRoom = roomName;
     document.getElementById("room-title").innerText = `Room: ${roomName}`;
+    document.getElementById("room-list").style.display = "none";
     document.getElementById("chat").style.display = "block";
 
-    fetch(`http://localhost:8000/messages/?room=${roomName}`)
-        .then(res => res.json())
-        .then(data => {
-            const messagesDiv = document.getElementById("messages");
-            messagesDiv.innerHTML = "";
-            data.forEach(msg => {
-                messagesDiv.innerHTML += `<p><b>${msg.username}:</b> ${msg.content}</p>`;
-            });
-        });
+    // Load existing messages
+    const res = await fetch(`/api/messages/?room=${roomName}`);
+    const messages = await res.json();
+    const messagesDiv = document.getElementById("messages");
+    messagesDiv.innerHTML = "";
+    messages.forEach(msg => {
+        messagesDiv.innerHTML += `<p><b>${msg.username}:</b> ${msg.content}</p>`;
+    });
 
-
-    socket = new WebSocket(`ws://localhost:8000/ws/chat/${roomName}/`);
+    // Connect WebSocket
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    socket = new WebSocket(`${protocol}://${window.location.host}/ws/chat/${roomName}/`);
     socket.onmessage = e => {
         const data = JSON.parse(e.data);
-        document.getElementById("messages").innerHTML += `<p><b>${data.username}:</b> ${data.message}</p>`;
+        messagesDiv.innerHTML += `<p><b>${data.username}:</b> ${data.message}</p>`;
     };
 }
 
+// Step 5: Send message
 function sendMessage() {
     const msg = document.getElementById("message").value;
+    if (!msg.trim()) return;
     socket.send(JSON.stringify({username, message: msg}));
     document.getElementById("message").value = "";
+}
+
+// Step 6: Leave room
+function leaveRoom() {
+    if (socket) socket.close();
+    document.getElementById("chat").style.display = "none";
+    document.getElementById("room-list").style.display = "block";
+    loadRooms();
 }
 </script>
 </body>

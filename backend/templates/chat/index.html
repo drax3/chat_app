@@ -1,0 +1,15 @@
+<!-- chat/templates/chat/index.html -->
+<h2>Welcome to Chat App</h2>
+<form method="get" action="">
+    <label>Username: </label>
+    <input name="username" required>
+    <label>Room: </label>
+    <input name="room_name" required>
+    <button type="submit">Join</button>
+</form>
+
+{% if request.GET.username and request.GET.room_name %}
+    <script>
+        window.location.href = "/{{ request.GET.room_name }}/{{ request.GET.username }}/";
+    </script>
+{% endif %}
